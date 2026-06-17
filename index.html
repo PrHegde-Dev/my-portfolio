@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pratham Hegde — Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,500&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+
+  :root{
+    --paper:#F7F3E8;
+    --paper-2:#F1ECDD;
+    --ink:#211F1B;
+    --ink-soft:#56524A;
+    --rule:#CDC4AC;
+    --rule-strong:#A89C7E;
+    --red:#A8392B;
+    --red-dim:#A8392B22;
+    --green:#54624A;
+    --green-dim:#54624A1c;
+    --margin: 86px;
+    --margin-mobile: 54px;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+
+  html{scroll-behavior:smooth;}
+
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Source Serif 4', serif;
+    position:relative;
+    overflow-x:hidden;
+  }
+
+  /* paper texture + rules */
+  .page-rules{
+    position:fixed;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+    background-image:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 35px,
+        var(--rule) 35px,
+        var(--rule) 36px
+      );
+    opacity:0.35;
+  }
+
+  .page-rules::after{
+    content:'';
+    position:absolute;
+    top:0; bottom:0;
+    left:var(--margin);
+    width:1px;
+    background:var(--red);
+    opacity:0.28;
+  }
+
+  @media (max-width:720px){
+    .page-rules::after{left:var(--margin-mobile);}
+  }
+
+  body::before{
+    content:'';
+    position:fixed;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+    opacity:0.5;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.02 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  main{position:relative; z-index:1;}
+
+  /* ===== shared layout ===== */
+  .sheet{
+    max-width:980px;
+    margin:0 auto;
+    padding-left:var(--margin);
+    padding-right:56px;
+  }
+  @media (max-width:720px){
+    .sheet{padding-left:var(--margin-mobile); padding-right:24px;}
+  }
+
+  .tab{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--red);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:18px;
+  }
+  .tab::before{
+    content:'';
+    width:7px;height:7px;
+    border:1px solid var(--red);
+    transform:rotate(45deg);
+    display:inline-block;
+  }
+
+  /* ===== nav / running header ===== */
+  .running-header{
+    position:fixed;
+    top:0; left:0; right:0;
+    z-index:50;
+    background:linear-gradient(to bottom, var(--paper) 78%, transparent);
+    padding:22px 56px 14px var(--margin);
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    font-family:'JetBrains Mono', monospace;
+  }
+  @media (max-width:720px){
+    .running-header{padding:18px 22px 10px var(--margin-mobile); align-items:center;}
+  }
+  .running-header .folio-name{
+    font-size:12px;
+    letter-spacing:0.12em;
+    color:var(--ink);
+    text-transform:uppercase;
+    font-weight:600;
+  }
+  .running-header nav{
+    display:flex;
+    gap:22px;
+  }
+  .running-header nav a{
+    color:var(--ink-soft);
+    text-decoration:none;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    border-bottom:1px solid transparent;
+    padding-bottom:2px;
+    transition:border-color .2s, color .2s;
+  }
+  .running-header nav a:hover{ color:var(--ink); border-color:var(--red);}
+  @media (max-width:640px){ .running-header nav{display:none;} }
+
+  /* ===== HERO / LEDGER CARD ===== */
+  .hero{
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    padding-top:120px;
+    padding-bottom:80px;
+    position:relative;
+  }
+
+  .record-no{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    letter-spacing:0.1em;
+    margin-bottom:30px;
+  }
+
+  .hero h1{
+    font-size:clamp(2.6rem, 7vw, 5.4rem);
+    font-weight:700;
+    line-height:0.98;
+    letter-spacing:-0.01em;
+    margin-bottom:8px;
+  }
+  .hero h1 em{
+    font-style:italic;
+    font-weight:500;
+    color:var(--ink-soft);
+  }
+
+  .hero-role-line{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    margin:26px 0 30px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    letter-spacing:0.06em;
+    color:var(--ink-soft);
+    flex-wrap:wrap;
+  }
+  .hero-role-line .pipe{ color:var(--rule-strong); }
+
+  .hero-desc{
+    max-width:560px;
+    font-size:1.12rem;
+    line-height:1.65;
+    color:var(--ink-soft);
+    margin-bottom:42px;
+  }
+
+  .hero-desc strong{ color:var(--ink); font-weight:600; }
+
+  /* stamp */
+  .stamp-row{
+    display:flex;
+    align-items:center;
+    gap:34px;
+    flex-wrap:wrap;
+  }
+
+  .stamp{
+    width:128px;
+    height:128px;
+    flex-shrink:0;
+    opacity:0;
+    transform:scale(2.6) rotate(-14deg);
+    animation: stampDown 0.45s cubic-bezier(.2,.9,.25,1) 0.5s forwards;
+  }
+  .stamp svg{ width:100%; height:100%; display:block; }
+
+  @keyframes stampDown{
+    0%{ opacity:0; transform:scale(2.6) rotate(-14deg); }
+    60%{ opacity:1; }
+    80%{ transform:scale(0.94) rotate(-3deg); }
+    100%{ opacity:1; transform:scale(1) rotate(-3deg); }
+  }
+
+  .cta-group{
+    display:flex;
+    gap:14px;
+    flex-wrap:wrap;
+  }
+
+  .btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    text-decoration:none;
+    padding:13px 22px;
+    border:1px solid var(--ink);
+    color:var(--ink);
+    transition:background .2s, color .2s;
+    display:inline-block;
+  }
+  .btn-fill{ background:var(--ink); color:var(--paper); }
+  .btn-fill:hover{ background:var(--red); border-color:var(--red); }
+  .btn:not(.btn-fill):hover{ background:var(--ink); color:var(--paper); }
+
+  /* ===== SECTION TITLES ===== */
+  section{ padding:78px 0; border-top:1px solid var(--rule); }
+  section:first-of-type{ border-top:none; }
+
+  .section-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    margin-bottom:48px;
+    gap:20px;
+    flex-wrap:wrap;
+  }
+  .section-head h2{
+    font-size:clamp(1.7rem, 4vw, 2.5rem);
+    font-weight:700;
+    letter-spacing:-0.01em;
+  }
+  .section-head .section-meta{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    text-align:right;
+  }
+
+  /* ===== EXPERIENCE (ledger rows) ===== */
+  .ledger{
+    border-top:1px solid var(--ink);
+  }
+  .ledger-row{
+    display:grid;
+    grid-template-columns: 132px 1fr;
+    gap:28px;
+    padding:26px 0;
+    border-bottom:1px solid var(--rule);
+    position:relative;
+  }
+  @media (max-width:640px){
+    .ledger-row{ grid-template-columns: 1fr; gap:10px; }
+  }
+  .ledger-row .period{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    letter-spacing:0.04em;
+    padding-top:4px;
+  }
+  .ledger-row .role-title{
+    font-size:1.3rem;
+    font-weight:700;
+    margin-bottom:4px;
+  }
+  .ledger-row .role-sub{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--red);
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    margin-bottom:16px;
+  }
+  .ledger-row ul{
+    list-style:none;
+    color:var(--ink-soft);
+    line-height:1.85;
+    font-size:0.98rem;
+  }
+  .ledger-row li{
+    padding-left:18px;
+    position:relative;
+  }
+  .ledger-row li::before{
+    content:'—';
+    position:absolute;
+    left:0;
+    color:var(--rule-strong);
+  }
+  .verified-mark{
+    position:absolute;
+    right:0;
+    top:26px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px;
+    color:var(--green);
+    border:1px solid var(--green);
+    padding:3px 8px;
+    letter-spacing:0.08em;
+    transform:rotate(2deg);
+    opacity:0.85;
+  }
+  @media (max-width:640px){ .verified-mark{ position:static; display:inline-block; margin-top:10px;} }
+
+  /* ===== SKILLS (ruled index) ===== */
+  .ledger-index{
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:0 48px;
+  }
+  @media (max-width:720px){ .ledger-index{ grid-template-columns:1fr; } }
+
+  .index-block{
+    border-top:1px solid var(--ink);
+    padding:20px 0 28px;
+  }
+  .index-block .index-label{
+    display:flex;
+    justify-content:space-between;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:16px;
+  }
+  .index-block .index-label span:last-child{ color:var(--rule-strong); }
+
+  .chip-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px 10px;
+  }
+  .chip{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    padding:6px 11px;
+    border:1px solid var(--rule-strong);
+    color:var(--ink);
+    background:transparent;
+    transition:border-color .2s, background .2s;
+  }
+  .chip:hover{ border-color:var(--red); background:var(--red-dim); }
+
+  /* ===== PROJECTS (case files) ===== */
+  .cases{
+    display:flex;
+    flex-direction:column;
+  }
+  .case{
+    display:grid;
+    grid-template-columns:96px 1fr;
+    gap:26px;
+    padding:30px 0;
+    border-top:1px solid var(--rule);
+  }
+  .case:last-child{ border-bottom:1px solid var(--rule); }
+  @media (max-width:640px){ .case{ grid-template-columns:1fr; gap:8px; } }
+
+  .case .case-id{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+    padding-top:3px;
+  }
+  .case h3{
+    font-size:1.28rem;
+    font-weight:700;
+    margin-bottom:10px;
+  }
+  .case p{
+    color:var(--ink-soft);
+    line-height:1.7;
+    max-width:620px;
+    margin-bottom:16px;
+    font-size:0.99rem;
+  }
+
+  /* ===== EDUCATION ===== */
+  .edu-wrap{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:48px;
+    align-items:start;
+  }
+  @media (max-width:720px){ .edu-wrap{ grid-template-columns:1fr; gap:30px; } }
+  .edu-card{
+    border-top:1px solid var(--ink);
+    padding-top:22px;
+  }
+  .edu-card h3{ font-size:1.25rem; font-weight:700; margin-bottom:8px; }
+  .edu-card p{ color:var(--ink-soft); line-height:1.7; font-size:0.98rem; margin-bottom:4px; }
+  .edu-card .accent{ color:var(--red); font-weight:600; }
+  .cert-tag{
+    margin-top:18px;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--green);
+    border:1px solid var(--green);
+    padding:6px 12px;
+  }
+
+  /* ===== FOOTER / SIGN-OFF ===== */
+  footer{
+    border-top:1px solid var(--ink);
+    padding:64px 0 60px;
+    position:relative;
+  }
+  footer .sheet{ }
+  footer h2{
+    font-size:clamp(1.8rem, 5vw, 3rem);
+    font-weight:700;
+    margin-bottom:36px;
+    max-width:560px;
+    line-height:1.1;
+  }
+  .contact-grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:16px 40px;
+    margin-bottom:54px;
+  }
+  @media (max-width:560px){ .contact-grid{ grid-template-columns:1fr; } }
+  .contact-grid a{
+    display:flex;
+    justify-content:space-between;
+    text-decoration:none;
+    color:var(--ink);
+    border-bottom:1px solid var(--rule);
+    padding-bottom:10px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    transition:border-color .2s, color .2s;
+  }
+  .contact-grid a span:first-child{ color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.08em; font-size:11px; }
+  .contact-grid a:hover{ border-color:var(--red); color:var(--red); }
+
+  .sign-line{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    letter-spacing:0.05em;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+
+  /* focus visibility */
+  a:focus-visible, .chip:focus-visible{
+    outline:2px solid var(--red);
+    outline-offset:3px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .stamp{ animation:none; opacity:1; transform:scale(1) rotate(-3deg); }
+    html{ scroll-behavior:auto; }
+  }
+
+</style>
+</head>
+<body>
+
+<div class="page-rules"></div>
+
+<header class="running-header">
+  <div class="folio-name">P. HEGDE — FILE NO. 026</div>
+  <nav>
+    <a href="#experience">Experience</a>
+    <a href="#skills">Index</a>
+    <a href="#projects">Case Files</a>
+    <a href="#education">Record</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+
+<main>
+
+  <section class="hero sheet" id="home" style="border-top:none;">
+    <div class="record-no">RECORD&nbsp; No. 2026 / 06&nbsp; — &nbsp;STATUS: OPEN TO OPPORTUNITIES</div>
+
+    <h1>Pratham<br><em>Hegde.</em></h1>
+
+    <div class="hero-role-line">
+      <span>DATA OPERATIONS</span><span class="pipe">/</span>
+      <span>ANALYSIS</span><span class="pipe">/</span>
+      <span>AI &amp; AUTOMATION</span>
+    </div>
+
+    <p class="hero-desc">
+      I spend my days making sure data can be <strong>trusted</strong> — cleaned, cross-checked,
+      and reconciled before anyone builds a decision on top of it. Currently finishing a B.Tech
+      in Computer Science, and moving from validating other people's datasets toward building
+      the automated systems that do it for them.
+    </p>
+
+    <div class="stamp-row">
+      <div class="stamp" aria-hidden="true">
+        <svg viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="70" cy="70" r="62" fill="none" stroke="#A8392B" stroke-width="3"/>
+          <circle cx="70" cy="70" r="52" fill="none" stroke="#A8392B" stroke-width="1.2"/>
+          <path id="circlePath" d="M 70,70 m -52,0 a 52,52 0 1,1 104,0 a 52,52 0 1,1 -104,0" fill="none"/>
+          <text font-family="JetBrains Mono, monospace" font-size="9.4" letter-spacing="2" fill="#A8392B">
+            <textPath href="#circlePath" startOffset="2%">
+              VERIFIED RECORD • DATA INTEGRITY CONFIRMED •
+            </textPath>
+          </text>
+          <text x="70" y="64" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="22" font-weight="700" fill="#A8392B">✓</text>
+          <text x="70" y="86" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#A8392B" letter-spacing="1">PASSED QA</text>
+        </svg>
+      </div>
+
+      <div class="cta-group">
+        <a href="#experience" class="btn btn-fill">Read the Record</a>
+        <a href="#contact" class="btn">Get in Touch</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="experience" class="sheet">
+    <div class="tab">Entry 01</div>
+    <div class="section-head">
+      <h2>Professional Experience</h2>
+      <div class="section-meta">1 record on file</div>
+    </div>
+
+    <div class="ledger">
+      <div class="ledger-row">
+        <div class="period">JAN 2026<br>—<br>JUN 2026</div>
+        <div>
+          <div class="role-title">Data Operations &amp; Processing Specialist</div>
+          <div class="role-sub">IT Technical Trainee · Data Management</div>
+          <ul>
+            <li>Processed and validated operational data to ensure accuracy and consistency</li>
+            <li>Maintained structured records and documentation for reporting activities</li>
+            <li>Generated reports and assisted in daily operational workflow monitoring</li>
+            <li>Performed data verification and quality checks across business datasets</li>
+            <li>Supported data management activities with a focus on quality assurance</li>
+            <li>Collaborated with teams to resolve data discrepancies and improve efficiency</li>
+          </ul>
+          <div class="verified-mark">✓ ON FILE</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="skills" class="sheet">
+    <div class="tab">Entry 02</div>
+    <div class="section-head">
+      <h2>Index of Skills</h2>
+      <div class="section-meta">4 categories</div>
+    </div>
+
+    <div class="ledger-index">
+      <div class="index-block">
+        <div class="index-label"><span>Data Processing</span><span>01</span></div>
+        <div class="chip-row">
+          <div class="chip">Excel</div>
+          <div class="chip">Data Capture</div>
+          <div class="chip">Processing</div>
+          <div class="chip">Validation</div>
+          <div class="chip">Cleaning</div>
+          <div class="chip">Management</div>
+        </div>
+      </div>
+
+      <div class="index-block">
+        <div class="index-label"><span>Quality Assurance</span><span>02</span></div>
+        <div class="chip-row">
+          <div class="chip">QA Testing</div>
+          <div class="chip">Verification</div>
+          <div class="chip">Documentation</div>
+          <div class="chip">Record Maintenance</div>
+          <div class="chip">Reporting</div>
+          <div class="chip">Audit</div>
+        </div>
+      </div>
+
+      <div class="index-block">
+        <div class="index-label"><span>Tools &amp; Software</span><span>03</span></div>
+        <div class="chip-row">
+          <div class="chip">MySQL</div>
+          <div class="chip">Power BI</div>
+          <div class="chip">Google Sheets</div>
+          <div class="chip">Word</div>
+          <div class="chip">Git</div>
+          <div class="chip">GitHub</div>
+        </div>
+      </div>
+
+      <div class="index-block">
+        <div class="index-label"><span>Working Style</span><span>04</span></div>
+        <div class="chip-row">
+          <div class="chip">Communication</div>
+          <div class="chip">Problem Solving</div>
+          <div class="chip">Analytical</div>
+          <div class="chip">Teamwork</div>
+          <div class="chip">Detail-Oriented</div>
+          <div class="chip">Time Management</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="projects" class="sheet">
+    <div class="tab">Entry 03</div>
+    <div class="section-head">
+      <h2>Case Files</h2>
+      <div class="section-meta">2 closed, both verified</div>
+    </div>
+
+    <div class="cases">
+      <div class="case">
+        <div class="case-id">CASE<br>26-01</div>
+        <div>
+          <h3>HR Attrition Analysis Dashboard</h3>
+          <p>Cleaned and analyzed workforce datasets using MySQL and Power BI. Built interactive
+          dashboards to surface employee attrition trends, and produced reports that gave the
+          team a clear, data-backed view for decision-making.</p>
+          <div class="chip-row">
+            <div class="chip">MySQL</div>
+            <div class="chip">Power BI</div>
+            <div class="chip">Data Analysis</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="case">
+        <div class="case-id">CASE<br>26-02</div>
+        <div>
+          <h3>Stock Market Data Tracker</h3>
+          <p>Collected and maintained stock market datasets to rigorous accuracy standards.
+          Monitored data quality, ran validation checks, and produced analytical reports for
+          ongoing trend tracking.</p>
+          <div class="chip-row">
+            <div class="chip">Excel</div>
+            <div class="chip">Google Sheets</div>
+            <div class="chip">Data Validation</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="education" class="sheet">
+    <div class="tab">Entry 04</div>
+    <div class="section-head">
+      <h2>On the Record</h2>
+      <div class="section-meta">Education &amp; Certification</div>
+    </div>
+
+    <div class="edu-wrap">
+      <div class="edu-card">
+        <h3>Bachelor of Technology</h3>
+        <p>Computer Science and Engineering</p>
+        <p>University of Mumbai</p>
+        <p class="accent">Expected Graduation — May 2026</p>
+        <p style="margin-top:10px;">Mumbai, Maharashtra</p>
+      </div>
+
+      <div class="edu-card">
+        <h3>Certification</h3>
+        <p>Data Analytics with AI</p>
+        <p>Anudip Foundation</p>
+        <div class="cert-tag">✓ Verified Credential</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer id="contact">
+  <div class="sheet">
+    <h2>Open to roles in data operations, analysis &amp; automation.</h2>
+
+    <div class="contact-grid">
+      <a href="tel:8600181435"><span>Phone</span><span>+91 86001 81435</span></a>
+      <a href="mailto:hegdepratham134@gmail.com"><span>Email</span><span>hegdepratham134@gmail.com</span></a>
+      <a href="https://linkedin.com/in/pratham-hegde-2472b2287/" target="_blank" rel="noopener"><span>LinkedIn</span><span>/in/pratham-hegde</span></a>
+      <a href="https://github.com/PrHegde-Dev" target="_blank" rel="noopener"><span>GitHub</span><span>PrHegde-Dev</span></a>
+    </div>
+
+    <div class="sign-line">
+      <span>© 2026 PRATHAM HEGDE</span>
+      <span>FILE CLOSED — UNTIL NEXT OPPORTUNITY</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
